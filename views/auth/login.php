@@ -59,6 +59,35 @@ require_once __DIR__ . '/../layout/header.php';
     .btn-submit:hover {
         background: #e55a2b;
     }
+    
+    .btn-submit:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+    }
+    
+    .btn-submit.loading {
+        position: relative;
+        color: transparent;
+    }
+    
+    .btn-submit.loading::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        top: 50%;
+        left: 50%;
+        margin-left: -8px;
+        margin-top: -8px;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        border-top-color: transparent;
+        animation: spinner 0.6s linear infinite;
+    }
+    
+    @keyframes spinner {
+        to { transform: rotate(360deg); }
+    }
 
     .alert {
         padding: 0.75rem;
@@ -105,6 +134,10 @@ require_once __DIR__ . '/../layout/header.php';
             <label>Şifre</label>
             <input type="password" name="password" required>
         </div>
+        <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+            <input type="checkbox" name="remember_me" id="remember_me" style="width: auto;">
+            <label for="remember_me" style="margin-bottom: 0;">Beni Hatırla</label>
+        </div>
         <button type="submit" class="btn-submit">Giriş Yap</button>
     </form>
     
@@ -112,5 +145,13 @@ require_once __DIR__ . '/../layout/header.php';
         Hesabın yok mu? <a href="/register" style="color: var(--orange); font-weight: 600;">Kayıt Ol</a>
     </p>
 </section>
+
+<script>
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const btn = this.querySelector('.btn-submit');
+        btn.classList.add('loading');
+        btn.disabled = true;
+    });
+</script>
 
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

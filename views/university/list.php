@@ -114,8 +114,8 @@ require_once __DIR__ . '/../layout/header.php';
 
     .card-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 2rem;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
     }
 
     .card {
@@ -134,7 +134,10 @@ require_once __DIR__ . '/../layout/header.php';
     .card img {
         width: 100%;
         height: 200px;
-        object-fit: cover;
+        object-fit: contain;
+        object-position: center;
+        background: #f8f9fa;
+        padding: 1rem;
     }
 
     .card-body {
@@ -178,6 +181,66 @@ require_once __DIR__ . '/../layout/header.php';
     .btn:hover {
         background: #e55a2b;
     }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .empty-state h3 {
+        color: var(--navy);
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+        color: #666;
+        margin-bottom: 1.5rem;
+    }
+    
+    .sort-indicator {
+        display: inline-block;
+        margin-left: 0.5rem;
+        color: var(--orange);
+        font-weight: bold;
+    }
+    
+    @media (max-width: 1200px) {
+        .card-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .card-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .filters {
+            grid-template-columns: 1fr;
+        }
+        
+        .filter-buttons {
+            justify-content: stretch;
+        }
+        
+        .btn-filter, .btn-reset {
+            flex: 1;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .card-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+        }
+    }
 
     .no-results {
         text-align: center;
@@ -204,6 +267,13 @@ require_once __DIR__ . '/../layout/header.php';
         </div>
         <form method="GET" action="/universities" class="filter-form">
             <div class="filter-group">
+                <label>Üniversite Ara</label>
+                <input type="text" name="search" placeholder="Üniversite adı..." 
+                    value="<?php echo htmlspecialchars($_GET['search'] ?? ''); ?>"
+                    style="padding: 0.75rem; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; width: 100%;">
+            </div>
+            
+            <div class="filter-group">
                 <label>Şehir</label>
                 <select name="city">
                     <option value="">Tüm Şehirler</option>
@@ -229,48 +299,70 @@ require_once __DIR__ . '/../layout/header.php';
             <div class="filter-group">
                 <label>Sıralama</label>
                 <select name="sort">
-                    <option value="name" <?php echo (!isset($_GET['sort']) || $_GET['sort'] === 'name') ? 'selected' : ''; ?>>İsme Göre (A-Z)</option>
-                    <option value="rating" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'rating') ? 'selected' : ''; ?>>Puana Göre (Yüksek-Düşük)</option>
-                    <option value="city" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'city') ? 'selected' : ''; ?>>Şehre Göre</option>
+                    <option value="name" <?php echo (!isset($_GET['sort']) || $_GET['sort'] === 'name') ? 'selected' : ''; ?>>
+                        İsme Göre (A-Z) <?php echo (!isset($_GET['sort']) || $_GET['sort'] === 'name') ? '↓' : ''; ?>
+                    </option>
+                    <option value="rating" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'rating') ? 'selected' : ''; ?>>
+                        Puana Göre <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'rating') ? '↓' : ''; ?>
+                    </option>
+                    <option value="city" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'city') ? 'selected' : ''; ?>>
+                        Şehre Göre <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'city') ? '↓' : ''; ?>
+                    </option>
                 </select>
             </div>
             
             <div class="filter-group filter-buttons">
-                <button type="submit" class="btn-filter">Filtrele</button>
+                <button type="submit" class="btn-filter" onclick="this.classList.add('loading'); this.disabled=true;">Filtrele</button>
                 <a href="/universities" class="btn-clear">Temizle</a>
             </div>
         </form>
     </div>
 
     <!-- Results Count -->
-    <?php if (!empty($_GET['city']) || !empty($_GET['min_rating']) || !empty($_GET['sort'])): ?>
-        <div class="results-count">
-            <?php echo count($universities); ?> sonuç bulundu
-        </div>
-    <?php endif; ?>
+    <div class="results-count">
+        <strong><?php echo count($universities); ?></strong> üniversite bulundu
+        <?php if (!empty($_GET['search'])): ?>
+            <span style="color: var(--orange);">"<?php echo htmlspecialchars($_GET['search']); ?>" için</span>
+        <?php endif; ?>
+    </div>
 
     <!-- University Cards -->
     <?php if (empty($universities)): ?>
-        <div class="no-results">
-            <h3>Sonuç Bulunamadı</h3>
-            <p>Arama kriterlerinize uygun üniversite bulunamadı. Lütfen filtreleri değiştirip tekrar deneyin.</p>
+        <div class="empty-state">
+            <h3>🔍 Sonuç Bulunamadı</h3>
+            <p>Arama kriterlerinize uygun üniversite bulunamadı.</p>
+            <p style="color: #999; font-size: 0.9rem;">Filtreleri değiştirip tekrar deneyin veya tüm üniversiteleri görüntüleyin.</p>
             <a href="/universities" class="btn" style="margin-top: 1rem;">Tüm Üniversiteleri Göster</a>
         </div>
     <?php else: ?>
         <div class="card-grid">
             <?php foreach ($universities as $uni): ?>
                 <div class="card">
-                    <img src="<?php echo htmlspecialchars($uni['image_url']); ?>" alt="<?php echo htmlspecialchars($uni['name']); ?>">
+                    <img src="<?php echo htmlspecialchars($uni['image_url']); ?>" 
+                         alt="<?php echo htmlspecialchars($uni['name']); ?>"
+                         onerror="this.src='https://via.placeholder.com/300x200?text=<?php echo urlencode($uni['name']); ?>';">
                     <div class="card-body">
                         <h3 class="card-title"><?php echo htmlspecialchars($uni['name']); ?></h3>
                         <p class="card-city"><?php echo htmlspecialchars($uni['city']); ?></p>
                         <div class="stars">
                             <?php
-                            $stars = (int)$uni['rating'];
-                            for ($i = 0; $i < 5; $i++) {
-                                echo $i < $stars ? '★' : '☆';
+                            $rating = (float)$uni['rating'];
+                            $fullStars = floor($rating);
+                            $halfStar = ($rating - $fullStars) >= 0.5;
+                            
+                            for ($i = 0; $i < $fullStars; $i++) {
+                                echo '★';
                             }
-                        ?>
+                            if ($halfStar) {
+                                echo '⯨';
+                            }
+                            for ($i = $fullStars + ($halfStar ? 1 : 0); $i < 5; $i++) {
+                                echo '☆';
+                            }
+                            if ($rating > 0) {
+                                echo ' <span style="font-size: 0.9rem; color: var(--navy);">' . number_format($rating, 1) . '</span>';
+                            }
+                            ?>
                         </div>
                         <p class="card-desc"><?php echo htmlspecialchars(substr($uni['description'], 0, 80)); ?>...</p>
                         <a href="/university/<?php echo $uni['id']; ?>" class="btn">Detayları Gör</a>

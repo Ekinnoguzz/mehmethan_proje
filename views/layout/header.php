@@ -65,10 +65,30 @@
 
         .user-icon {
             font-size: 1.5rem;
+            position: relative;
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: background 0.3s;
+        }
+        
+        .user-menu:hover {
+            background: var(--cream);
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: var(--navy);
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 2rem;
         }
@@ -83,13 +103,22 @@
                 <li><a href="/universities">Üniversiteler</a></li>
                 <li><a href="/about">Hakkımızda</a></li>
                 <li><a href="/contact">İletişim</a></li>
+                <?php if (isset($auth) && $auth->isLoggedIn() && $auth->isAdmin()): ?>
+                    <li><a href="/admin/moderation" style="color: #f57c00;">🛡️ Moderasyon</a></li>
+                    <li><a href="/admin/users" style="color: #f57c00;">👥 Kullanıcılar</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
         <div class="user-icon">
             <?php if (isset($auth) && $auth->isLoggedIn()): ?>
-                <a href="/logout" style="color: var(--navy); text-decoration: none;" title="Çıkış Yap">👤</a>
+                <div class="user-menu">
+                    <span class="user-name">👤 <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'Kullanıcı'); ?></span>
+                    <a href="/logout" style="color: var(--orange); text-decoration: none; margin-left: 1rem;" title="Çıkış Yap">Çıkış</a>
+                </div>
             <?php else: ?>
-                <a href="/login" style="color: var(--navy); text-decoration: none;" title="Giriş Yap">👤</a>
+                <a href="/login" class="user-menu" style="text-decoration: none;">
+                    <span style="color: var(--navy);">👤 Giriş Yap</span>
+                </a>
             <?php endif; ?>
         </div>
     </header>

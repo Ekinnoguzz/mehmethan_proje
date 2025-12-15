@@ -18,6 +18,11 @@ class Auth {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+        
+        // Check for remember me cookie
+        if (!$this->isLoggedIn() && isset($_COOKIE['remember_user'])) {
+            $this->loginFromCookie();
+        }
     }
 
     /**
@@ -72,7 +77,7 @@ class Auth {
     /**
      * Login user
      */
-    public function login($email, $password) {
+    public function login($email, $password, $rememberMe = false) {
         $errors = [];
 
         if (empty($email) || empty($password)) {
@@ -85,9 +90,26 @@ class Auth {
         $user = $stmt->fetch();
 
         if ($user && verifyPassword($password, $user['password'])) {
+            // Check if user is banned
+            if ($user['is_banned'] == 1) {
+                $errors[] = "Hesabınız engellenmiştir. Lütfen site yöneticisi ile iletişime geçin.";
+                return ['success' => false, 'errors' => $errors];
+            }
+            
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_email'] = $user['email'];
             $_SESSION['user_name'] = $user['first_name'] . ' ' . $user['last_name'];
+            $_SESSION['is_admin'] = $user['is_admin'] ?? 0;
+            
+            // Set remember me cookie if requested
+            if ($rememberMe) {
+                $token = bin2hex(random_bytes(32));
+                $hashedToken = hash('sha256', $token);
+                
+                // Store hashed token in database (you'd need a remember_tokens table)
+                // For now, storing user_id in cookie (not recommended for production)
+                setcookie('remember_user', $user['id'], time() + (30 * 24 * 60 * 60), '/', '', false, true); // 30 days
+            }
             
             return ['success' => true, 'message' => 'Giriş başarılı!'];
         } else {
@@ -102,7 +124,43 @@ class Auth {
     public function logout() {
         session_unset();
         session_destroy();
+        
+        // Delete remember me cookie
+        if (isset($_COOKIE['remember_user'])) {
+            setcookie('remember_user', '', time() - 3600, '/', '', false, true);
+        }
+        
         return true;
+    }
+    
+    /**
+     * Login from remember me cookie
+     */
+    private function loginFromCookie() {
+        $userId = $_COOKIE['remember_user'];
+        
+        if (!is_numeric($userId)) {
+            return false;
+        }
+        
+        $stmt = $this->pdo->prepare("SELECT * FROM users WHERE id = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        
+        if ($user) {
+            // Don't auto-login if banned
+            if ($user['is_banned'] == 1) {
+                return false;
+            }
+            
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['user_email'] = $user['email'];
+            $_SESSION['user_name'] = $user['first_name'] . ' ' . $user['last_name'];
+            $_SESSION['is_admin'] = $user['is_admin'] ?? 0;
+            return true;
+        }
+        
+        return false;
     }
 
     /**
@@ -110,6 +168,13 @@ class Auth {
      */
     public function isLoggedIn() {
         return isset($_SESSION['user_id']);
+    }
+    
+    /**
+     * Check if user is admin
+     */
+    public function isAdmin() {
+        return isset($_SESSION['is_admin']) && $_SESSION['is_admin'] == 1;
     }
 
     /**

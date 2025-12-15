@@ -21,8 +21,11 @@ require_once __DIR__ . '/../layout/header.php';
     .university-header img {
         width: 300px;
         height: 200px;
-        object-fit: cover;
+        object-fit: contain;
+        object-position: center;
+        background: #f8f9fa;
         border-radius: 12px;
+        padding: 1rem;
     }
 
     .university-info {
@@ -170,21 +173,45 @@ require_once __DIR__ . '/../layout/header.php';
         background: #d4edda;
         border: 1px solid #c3e6cb;
     }
+    
+    .alert-warning {
+        color: #856404;
+        background: #fff3cd;
+        border: 1px solid #ffeeba;
+    }
+    
+    .alert-danger {
+        color: #721c24;
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+    }
 </style>
 
 <section class="university-detail">
     <div class="university-header">
-        <img src="<?php echo htmlspecialchars($university['image_url']); ?>" alt="<?php echo htmlspecialchars($university['name']); ?>">
+        <img src="<?php echo htmlspecialchars($university['image_url']); ?>" 
+             alt="<?php echo htmlspecialchars($university['name']); ?>"
+             onerror="this.src='https://via.placeholder.com/300x200?text=<?php echo urlencode($university['name']); ?>';">
         <div class="university-info">
             <h1><?php echo htmlspecialchars($university['name']) . ' - ' . htmlspecialchars($university['city']); ?></h1>
             <p><?php echo nl2br(htmlspecialchars($university['description'])); ?></p>
             <div class="university-actions">
                 <div class="stars">
                     <?php
-                    $stars = (int)$university['rating'];
-                    for ($i = 0; $i < 5; $i++) {
-                        echo $i < $stars ? '★' : '☆';
+                    $rating = (float)$university['rating'];
+                    $fullStars = floor($rating);
+                    $halfStar = ($rating - $fullStars) >= 0.5;
+                    
+                    for ($i = 0; $i < $fullStars; $i++) {
+                        echo '★';
                     }
+                    if ($halfStar) {
+                        echo '⯨'; // half star
+                    }
+                    for ($i = $fullStars + ($halfStar ? 1 : 0); $i < 5; $i++) {
+                        echo '☆';
+                    }
+                    echo ' <span style="font-size: 1.2rem; color: var(--navy);">' . number_format($rating, 1) . '/5.0</span>';
                     ?>
                 </div>
             </div>
@@ -198,9 +225,27 @@ require_once __DIR__ . '/../layout/header.php';
             <div class="review-form">
                 <h3>Yeni Yorum Ekle</h3>
                 
-                <?php if (!empty($reviewSuccess)): ?>
+                <?php if (isset($_SESSION['success'])): ?>
                     <div class="alert alert-success">
-                        <p><?php echo htmlspecialchars($reviewSuccess); ?></p>
+                        <p><?php echo htmlspecialchars($_SESSION['success']); unset($_SESSION['success']); ?></p>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (isset($_SESSION['warning'])): ?>
+                    <div class="alert alert-warning">
+                        <p><?php echo htmlspecialchars($_SESSION['warning']); unset($_SESSION['warning']); ?></p>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (isset($_SESSION['error'])): ?>
+                    <div class="alert alert-danger">
+                        <p><?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></p>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (isset($_SESSION['admin_alert']) && $auth->isAdmin()): ?>
+                    <div class="alert alert-danger">
+                        <p><strong><?php echo htmlspecialchars($_SESSION['admin_alert']); unset($_SESSION['admin_alert']); ?></strong></p>
                     </div>
                 <?php endif; ?>
 

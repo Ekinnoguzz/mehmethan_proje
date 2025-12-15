@@ -57,8 +57,20 @@ require_once __DIR__ . '/layout/header.php';
 
     .card-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 2rem;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .card-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .card-grid {
+            grid-template-columns: 1fr;
+        }
     }
 
     .card {
@@ -76,8 +88,11 @@ require_once __DIR__ . '/layout/header.php';
 
     .card img {
         width: 100%;
-        height: 200px;
-        object-fit: cover;
+        height: 180px;
+        object-fit: contain;
+        object-position: center;
+        background: #f8f9fa;
+        padding: 1rem;
     }
 
     .card-body {
@@ -153,7 +168,7 @@ require_once __DIR__ . '/layout/header.php';
                         $stars = (int)$uni['rating'];
                         for ($i = 0; $i < 5; $i++) {
                             echo $i < $stars ? '★' : '☆';
-                        }
+                        }                        # mevcut origin'i kaldır (varsa) ve yeni remote ekle
                         ?>
                     </div>
                     <p class="card-desc"><?php echo htmlspecialchars(substr($uni['description'], 0, 100)); ?>...</p>
