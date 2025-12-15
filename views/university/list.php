@@ -124,6 +124,9 @@ require_once __DIR__ . '/../layout/header.php';
         overflow: hidden;
         box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         transition: transform 0.3s, box-shadow 0.3s;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
     }
 
     .card:hover {
@@ -142,6 +145,9 @@ require_once __DIR__ . '/../layout/header.php';
 
     .card-body {
         padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
     .card-title {
@@ -165,10 +171,15 @@ require_once __DIR__ . '/../layout/header.php';
         color: #555;
         margin: 1rem 0;
         line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
     }
 
     .btn {
-        display: inline-block;
+        display: block;
         padding: 0.75rem 1.5rem;
         background: var(--orange);
         color: white;
@@ -176,6 +187,8 @@ require_once __DIR__ . '/../layout/header.php';
         border-radius: 6px;
         font-weight: 600;
         transition: background 0.3s;
+        text-align: center;
+        margin-top: auto;
     }
 
     .btn:hover {
@@ -312,7 +325,7 @@ require_once __DIR__ . '/../layout/header.php';
             </div>
             
             <div class="filter-group filter-buttons">
-                <button type="submit" class="btn-filter" onclick="this.classList.add('loading'); this.disabled=true;">Filtrele</button>
+                <button type="submit" class="btn-filter">Filtrele</button>
                 <a href="/universities" class="btn-clear">Temizle</a>
             </div>
         </form>

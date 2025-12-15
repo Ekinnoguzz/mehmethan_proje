@@ -79,6 +79,9 @@ require_once __DIR__ . '/layout/header.php';
         overflow: hidden;
         box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         transition: transform 0.3s, box-shadow 0.3s;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
     }
 
     .card:hover {
@@ -88,7 +91,7 @@ require_once __DIR__ . '/layout/header.php';
 
     .card img {
         width: 100%;
-        height: 180px;
+        height: 200px;
         object-fit: contain;
         object-position: center;
         background: #f8f9fa;
@@ -97,6 +100,9 @@ require_once __DIR__ . '/layout/header.php';
 
     .card-body {
         padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
     .card-title {
@@ -120,19 +126,24 @@ require_once __DIR__ . '/layout/header.php';
         color: #555;
         margin: 1rem 0;
         line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
     }
 
     .btn {
-        display: inline-block;
-        padding: 0.5rem 1rem;
+        display: block;
+        padding: 0.75rem 1.5rem;
         background: var(--orange);
         color: white;
         text-decoration: none;
         border-radius: 6px;
         font-weight: 600;
-        font-size: 0.9rem;
         transition: background 0.3s;
-        margin-top: 1rem;
+        text-align: center;
+        margin-top: auto;
     }
 
     .btn:hover {

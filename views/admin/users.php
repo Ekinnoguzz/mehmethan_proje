@@ -143,7 +143,7 @@
     
     <div class="admin-container">
         <div class="admin-header">
-            <h1>👥 Kullanıcı Yönetimi</h1>
+            <h1>Kullanıcı Yönetimi</h1>
             <p>Kullanıcıları yönetin ve spam yapanları engelleyin</p>
         </div>
         

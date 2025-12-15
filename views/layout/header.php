@@ -104,8 +104,8 @@
                 <li><a href="/about">Hakkımızda</a></li>
                 <li><a href="/contact">İletişim</a></li>
                 <?php if (isset($auth) && $auth->isLoggedIn() && $auth->isAdmin()): ?>
-                    <li><a href="/admin/moderation" style="color: #f57c00;">🛡️ Moderasyon</a></li>
-                    <li><a href="/admin/users" style="color: #f57c00;">👥 Kullanıcılar</a></li>
+                    <li><a href="/admin/moderation" style="color: #f57c00;">Moderasyon</a></li>
+                    <li><a href="/admin/users" style="color: #f57c00;">Kullanıcılar</a></li>
                 <?php endif; ?>
             </ul>
         </nav>

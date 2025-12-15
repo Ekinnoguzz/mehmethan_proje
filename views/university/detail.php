@@ -134,8 +134,7 @@ require_once __DIR__ . '/../layout/header.php';
     }
 
     .review {
-        display: flex;
-        gap: 1rem;
+        display: block;
         padding: 1.5rem;
         background: #f9f9f9;
         border-radius: 8px;
@@ -143,11 +142,11 @@ require_once __DIR__ . '/../layout/header.php';
     }
 
     .review-avatar {
-        font-size: 2rem;
+        display: none;
     }
 
     .review-content {
-        flex: 1;
+        width: 100%;
     }
 
     .review-name {

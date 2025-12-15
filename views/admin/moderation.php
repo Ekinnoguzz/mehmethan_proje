@@ -215,7 +215,7 @@
     
     <div class="admin-container">
         <div class="admin-header">
-            <h1>🛡️ Yorum Moderasyon Paneli</h1>
+            <h1>Yorum Moderasyon Paneli</h1>
             <p>Kullanıcı yorumlarını yönetin ve uygunsuz içerikleri filtreleyin</p>
         </div>
         
@@ -251,7 +251,7 @@
         <div id="tab-pending" class="review-list">
             <?php if (empty($pendingReviews)): ?>
                 <div class="empty-state">
-                    <h3>✓ Bekleyen yorum yok</h3>
+                    <h3>Bekleyen yorum yok</h3>
                     <p>Tüm yorumlar kontrol edildi!</p>
                 </div>
             <?php else: ?>
@@ -259,9 +259,9 @@
                     <div class="review-card pending">
                         <div class="review-header">
                             <div class="review-info">
-                                <div class="review-user">👤 <?php echo htmlspecialchars($review['user_name']); ?></div>
-                                <div class="review-uni">🎓 <?php echo htmlspecialchars($review['university_name']); ?></div>
-                                <div class="review-date">📅 <?php echo date('d.m.Y H:i', strtotime($review['created_at'])); ?></div>
+                                <div class="review-user"><?php echo htmlspecialchars($review['user_name']); ?></div>
+                                <div class="review-uni"><?php echo htmlspecialchars($review['university_name']); ?></div>
+                                <div class="review-date"><?php echo date('d.m.Y H:i', strtotime($review['created_at'])); ?></div>
                             </div>
                             <div>
                                 <div class="review-rating">★ <?php echo $review['rating']; ?>/5</div>
