@@ -7,16 +7,26 @@
 class Moderator {
     private $bannedWords = [
         // Küfür ve hakaret kelimeleri (sansürlü hali)
-        'amk', 'aq', 'amq', 'mk', 'mq',
-        'salak', 'aptal', 'gerizekalı', 'mal', 'ahmak',
-        'it', 'köpek', 'domuz', 'eşek',
-        'orospu', 'oruspu', 'piç', 'pic',
-        'serefsiz', 'şerefsiz', 'alçak',
-        'göt', 'got', 'sik', 'yarrak',
+        'amk', 'aq', 'amq', 'mk', 'mq', 'amına', 'amina', 'amcık', 'amcik', 'amck',
+        'salak', 'aptal', 'gerizekalı', 'gerizekalı', 'mal', 'ahmak', 'dangalak', 'geri zekalı',
+        'it', 'köpek', 'domuz', 'eşek', 'hayvan', 'beyin yoksunu', 'kancık', 'kancik',
+        'orospu', 'oruspu', 'piç', 'pic', 'pezevenk', 'kahpe', 'sürtük', 'surtuk',
+        'serefsiz', 'şerefsiz', 'alçak', 'aşağılık', 'asagilik', 'namussuz', 'haysiyetsiz',
+        'göt', 'got', 'sik', 'yarrak', 'siktir', 'siktr', 'amcuk', 'taşak', 'tasak',
+        'bok', 'kaka', 'pislik', 'çöp', 'cop',
+        // Dini/ırkçı hakaret
+        'kafir', 'gavur', 'zenci', 'çingene', 'cingene',
         // Spam kelimeleri
-        'viagra', 'casino', 'porn', 'sex',
+        'viagra', 'casino', 'porn', 'sex', 'seks', 'porno', 'kumar', 'bahis',
+        'şans oyunu', 'sans oyunu', 'bedava', 'click here', 'tıkla', 'tikla',
         // Tehdit içerikli
-        'öldür', 'oldur', 'vur', 'döv', 'dov'
+        'öldür', 'oldur', 'vur', 'döv', 'dov', 'geberteyim', 'gebersin',
+        'tecavüz', 'tecavuz', 'taciz', 'öldüreceğim', 'oldurecegim',
+        'kelleni', 'seni bitireceğim', 'seni bitirecegim', 'hakkından geleceğim',
+        'intikam', 'hesap soracağım', 'hesap soracagim',
+        // Aşağılayıcı
+        'zavallı', 'zavalli', 'acınası', 'acinasi', 'ezik', 'loser',
+        'beceriksiz', 'işe yaramaz', 'ise yaramaz', 'değersiz', 'degersiz'
     ];
     
     /**
