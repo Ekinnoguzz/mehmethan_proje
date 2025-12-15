@@ -1,0 +1,284 @@
+<?php
+$title = 'Üniversiteler - Next Uni';
+require_once __DIR__ . '/../layout/header.php';
+?>
+
+<style>
+    .universities {
+        padding: 2rem 0;
+    }
+
+    .universities h2 {
+        color: var(--navy);
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+
+    /* Filter Section Styles */
+    .filter-section {
+        background: white;
+        padding: 2rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+
+    .filter-title {
+        color: var(--navy);
+        font-size: 1.3rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .filter-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .filter-group label {
+        font-weight: 500;
+        color: var(--navy);
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .filter-group select {
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+        background: white;
+        cursor: pointer;
+        transition: border-color 0.3s;
+    }
+
+    .filter-group select:focus {
+        outline: none;
+        border-color: var(--orange);
+    }
+
+    .filter-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .btn-filter {
+        padding: 0.75rem 1.5rem;
+        background: var(--orange);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .btn-filter:hover {
+        background: #e55a2b;
+    }
+
+    .btn-clear {
+        padding: 0.75rem 1.5rem;
+        background: #6c757d;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+    }
+
+    .btn-clear:hover {
+        background: #5a6268;
+    }
+
+    .results-count {
+        text-align: center;
+        color: #666;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .card-title {
+        color: var(--navy);
+        font-size: 1.3rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .card-city {
+        color: #666;
+        margin-bottom: 0.5rem;
+    }
+
+    .stars {
+        color: var(--orange);
+        font-size: 1.2rem;
+        margin: 0.5rem 0;
+    }
+
+    .card-desc {
+        color: #555;
+        margin: 1rem 0;
+        line-height: 1.5;
+    }
+
+    .btn {
+        display: inline-block;
+        padding: 0.75rem 1.5rem;
+        background: var(--orange);
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 600;
+        transition: background 0.3s;
+    }
+
+    .btn:hover {
+        background: #e55a2b;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        color: #666;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .no-results h3 {
+        color: var(--navy);
+        margin-bottom: 1rem;
+    }
+</style>
+
+<section class="universities">
+    <h2>Tüm Üniversiteler</h2>
+    
+    <!-- Advanced Filter Section -->
+    <div class="filter-section">
+        <div class="filter-title">
+            🔍 Gelişmiş Filtreleme
+        </div>
+        <form method="GET" action="/universities" class="filter-form">
+            <div class="filter-group">
+                <label>Şehir</label>
+                <select name="city">
+                    <option value="">Tüm Şehirler</option>
+                    <?php foreach ($cities as $city): ?>
+                        <option value="<?php echo htmlspecialchars($city); ?>" 
+                            <?php echo (isset($_GET['city']) && $_GET['city'] === $city) ? 'selected' : ''; ?>>
+                            <?php echo htmlspecialchars($city); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>Minimum Puan</label>
+                <select name="min_rating">
+                    <option value="0" <?php echo (!isset($_GET['min_rating']) || $_GET['min_rating'] == 0) ? 'selected' : ''; ?>>Tümü</option>
+                    <option value="4" <?php echo (isset($_GET['min_rating']) && $_GET['min_rating'] == 4) ? 'selected' : ''; ?>>4+ Yıldız</option>
+                    <option value="4.5" <?php echo (isset($_GET['min_rating']) && $_GET['min_rating'] == 4.5) ? 'selected' : ''; ?>>4.5+ Yıldız</option>
+                    <option value="5" <?php echo (isset($_GET['min_rating']) && $_GET['min_rating'] == 5) ? 'selected' : ''; ?>>5 Yıldız</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>Sıralama</label>
+                <select name="sort">
+                    <option value="name" <?php echo (!isset($_GET['sort']) || $_GET['sort'] === 'name') ? 'selected' : ''; ?>>İsme Göre (A-Z)</option>
+                    <option value="rating" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'rating') ? 'selected' : ''; ?>>Puana Göre (Yüksek-Düşük)</option>
+                    <option value="city" <?php echo (isset($_GET['sort']) && $_GET['sort'] === 'city') ? 'selected' : ''; ?>>Şehre Göre</option>
+                </select>
+            </div>
+            
+            <div class="filter-group filter-buttons">
+                <button type="submit" class="btn-filter">Filtrele</button>
+                <a href="/universities" class="btn-clear">Temizle</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Count -->
+    <?php if (!empty($_GET['city']) || !empty($_GET['min_rating']) || !empty($_GET['sort'])): ?>
+        <div class="results-count">
+            <?php echo count($universities); ?> sonuç bulundu
+        </div>
+    <?php endif; ?>
+
+    <!-- University Cards -->
+    <?php if (empty($universities)): ?>
+        <div class="no-results">
+            <h3>Sonuç Bulunamadı</h3>
+            <p>Arama kriterlerinize uygun üniversite bulunamadı. Lütfen filtreleri değiştirip tekrar deneyin.</p>
+            <a href="/universities" class="btn" style="margin-top: 1rem;">Tüm Üniversiteleri Göster</a>
+        </div>
+    <?php else: ?>
+        <div class="card-grid">
+            <?php foreach ($universities as $uni): ?>
+                <div class="card">
+                    <img src="<?php echo htmlspecialchars($uni['image_url']); ?>" alt="<?php echo htmlspecialchars($uni['name']); ?>">
+                    <div class="card-body">
+                        <h3 class="card-title"><?php echo htmlspecialchars($uni['name']); ?></h3>
+                        <p class="card-city"><?php echo htmlspecialchars($uni['city']); ?></p>
+                        <div class="stars">
+                            <?php
+                            $stars = (int)$uni['rating'];
+                            for ($i = 0; $i < 5; $i++) {
+                                echo $i < $stars ? '★' : '☆';
+                            }
+                        ?>
+                        </div>
+                        <p class="card-desc"><?php echo htmlspecialchars(substr($uni['description'], 0, 80)); ?>...</p>
+                        <a href="/university/<?php echo $uni['id']; ?>" class="btn">Detayları Gör</a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>
+
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

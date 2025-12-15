@@ -1,0 +1,254 @@
+<?php
+$title = htmlspecialchars($university['name']) . ' - Next Uni';
+require_once __DIR__ . '/../layout/header.php';
+?>
+
+<style>
+    .university-detail {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .university-header {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 3rem;
+        flex-wrap: wrap;
+    }
+
+    .university-header img {
+        width: 300px;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 12px;
+    }
+
+    .university-info {
+        flex: 1;
+    }
+
+    .university-info h1 {
+        color: var(--navy);
+        font-size: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .university-info p {
+        color: #555;
+        line-height: 1.6;
+        margin-bottom: 1rem;
+    }
+
+    .university-actions {
+        margin-top: 1.5rem;
+    }
+
+    .stars {
+        color: var(--orange);
+        font-size: 1.5rem;
+        display: inline-block;
+        vertical-align: middle;
+        margin-left: 1rem;
+    }
+
+    .btn {
+        display: inline-block;
+        padding: 0.75rem 1.5rem;
+        background: var(--orange);
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 600;
+        transition: background 0.3s;
+    }
+
+    .btn:hover {
+        background: #e55a2b;
+    }
+
+    .reviews {
+        margin-top: 3rem;
+    }
+
+    .reviews h2 {
+        color: var(--navy);
+        margin-bottom: 1.5rem;
+    }
+
+    .review-form {
+        background: #fdf2e9;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+    }
+
+    .review-form h3 {
+        color: var(--navy);
+        margin-bottom: 1rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: var(--navy);
+    }
+
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+    }
+
+    .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .btn-submit {
+        padding: 0.75rem 1.5rem;
+        background: var(--orange);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .btn-submit:hover {
+        background: #e55a2b;
+    }
+
+    .review {
+        display: flex;
+        gap: 1rem;
+        padding: 1.5rem;
+        background: #f9f9f9;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+
+    .review-avatar {
+        font-size: 2rem;
+    }
+
+    .review-content {
+        flex: 1;
+    }
+
+    .review-name {
+        font-weight: 600;
+        color: var(--navy);
+        margin-bottom: 0.5rem;
+    }
+
+    .review-content p {
+        color: #555;
+        line-height: 1.6;
+        margin: 0.5rem 0;
+    }
+
+    .alert {
+        padding: 0.75rem;
+        margin-bottom: 1rem;
+        border-radius: 6px;
+    }
+
+    .alert-success {
+        color: #155724;
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+    }
+</style>
+
+<section class="university-detail">
+    <div class="university-header">
+        <img src="<?php echo htmlspecialchars($university['image_url']); ?>" alt="<?php echo htmlspecialchars($university['name']); ?>">
+        <div class="university-info">
+            <h1><?php echo htmlspecialchars($university['name']) . ' - ' . htmlspecialchars($university['city']); ?></h1>
+            <p><?php echo nl2br(htmlspecialchars($university['description'])); ?></p>
+            <div class="university-actions">
+                <div class="stars">
+                    <?php
+                    $stars = (int)$university['rating'];
+                    for ($i = 0; $i < 5; $i++) {
+                        echo $i < $stars ? '★' : '☆';
+                    }
+                    ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="reviews">
+        <h2>Yorumlar</h2>
+        
+        <?php if (isset($auth) && $auth->isLoggedIn()): ?>
+            <div class="review-form">
+                <h3>Yeni Yorum Ekle</h3>
+                
+                <?php if (!empty($reviewSuccess)): ?>
+                    <div class="alert alert-success">
+                        <p><?php echo htmlspecialchars($reviewSuccess); ?></p>
+                    </div>
+                <?php endif; ?>
+
+                <form method="POST" action="/university/<?php echo $university['id']; ?>/review">
+                    <div class="form-group">
+                        <label>Puan (1-5)</label>
+                        <select name="rating" required>
+                            <option value="">Seçiniz</option>
+                            <option value="1">1 Yıldız</option>
+                            <option value="2">2 Yıldız</option>
+                            <option value="3">3 Yıldız</option>
+                            <option value="4">4 Yıldız</option>
+                            <option value="5">5 Yıldız</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Yorumunuz</label>
+                        <textarea name="content" required></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit">Gönder</button>
+                </form>
+            </div>
+        <?php else: ?>
+            <p><a href="/login" style="color: var(--orange); font-weight: 600;">Giriş yaparak yorum yazabilirsiniz.</a></p>
+        <?php endif; ?>
+
+        <?php if (!empty($reviews)): ?>
+            <?php foreach ($reviews as $review): ?>
+                <div class="review">
+                    <div class="review-avatar">👤</div>
+                    <div class="review-content">
+                        <div class="review-name"><?php echo htmlspecialchars($review['first_name'] . ' ' . $review['last_name']); ?></div>
+                        <div class="stars">
+                            <?php
+                            for ($i = 0; $i < 5; $i++) {
+                                echo $i < $review['rating'] ? '★' : '☆';
+                            }
+                            ?>
+                        </div>
+                        <p><?php echo nl2br(htmlspecialchars($review['content'])); ?></p>
+                        <small style="color: #888;"><?php echo date('d.m.Y H:i', strtotime($review['created_at'])); ?></small>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <p style="color: #888; text-align: center; padding: 2rem;">Henüz yorum yok. İlk yorumu siz yazın!</p>
+        <?php endif; ?>
+    </div>
+</section>
+
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>
