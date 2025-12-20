@@ -19,6 +19,33 @@ $router = new Router();
 $moderator = new Moderator();
 $sessionSec = new SessionSecurity();
 
+// Run a lightweight backfill once per server boot to auto-fix missing verification tokens
+// Use a lock file so this does NOT run on every request in development (prevents repeated runs).
+try {
+    $lockDir = __DIR__ . '/../storage';
+    if (!is_dir($lockDir)) {
+        @mkdir($lockDir, 0755, true);
+    }
+
+    $lockFile = $lockDir . '/.backfill_done';
+
+    // Allow forcing a backfill by setting BACKFILL_FORCE=1 in env
+    $force = getenv('BACKFILL_FORCE') === '1';
+
+    if ($force || !file_exists($lockFile)) {
+        require_once __DIR__ . '/../core/Backfill.php';
+        $backfillSummary = Backfill::runOnce(50); // update up to 50 missing rows per run
+        if ($backfillSummary['updated'] > 0) {
+            error_log('[Backfill] Updated ' . $backfillSummary['updated'] . ' users, smtp_sent=' . $backfillSummary['smtp_sent'] . ', mail_fallback=' . $backfillSummary['mail_fallback']);
+        }
+
+        // create the lock file to avoid repeated runs
+        @file_put_contents($lockFile, json_encode(['ts' => time(), 'summary' => $backfillSummary]));
+    }
+} catch (Exception $e) {
+    error_log('[Backfill] Exception: ' . $e->getMessage());
+}
+
 // Check for session expiry
 if ($sessionSec->isExpired()) {
     $_SESSION['error'] = 'Oturumunuz zaman aşımına uğradı. Lütfen tekrar giriş yapın.';
@@ -34,7 +61,7 @@ if ($sessionSec->isExpired()) {
 
 // Home Page
 $router->get('/', function() use ($pdo, $auth) {
-    $stmt = $pdo->query("SELECT * FROM universities ORDER BY rating DESC LIMIT 4");
+    $stmt = $pdo->query("SELECT * FROM universities ORDER BY rating DESC LIMIT 3");
     $universities = $stmt->fetchAll();
     
     require_once __DIR__ . '/../views/home.php';
@@ -142,19 +169,38 @@ $router->post('/university/:id/review', function($id) use ($pdo, $auth, $moderat
     $content = sanitize($_POST['content']);
     $userId = $_SESSION['user_id'];
     
+    // Connection details
+    $connectionType = $_POST['connection_type'] ?? 'none';
+    $connectionYears = null;
+    
+    // Map the specific year inputs to connection_years
+    if ($connectionType === 'student' && !empty($_POST['student_year'])) {
+        $connectionYears = (int)$_POST['student_year'];
+    } elseif ($connectionType === 'graduate' && !empty($_POST['graduate_years'])) {
+        $connectionYears = (int)$_POST['graduate_years'];
+    } elseif ($connectionType === 'faculty' && !empty($_POST['faculty_years'])) {
+        $connectionYears = (int)$_POST['faculty_years'];
+    } elseif ($connectionType === 'staff' && !empty($_POST['staff_years'])) {
+        $connectionYears = (int)$_POST['staff_years'];
+    }
+    
     if ($rating < 1 || $rating > 5) {
         $_SESSION['error'] = "Puan 1-5 arasında olmalı.";
         header("Location: /university/$id");
         exit;
     }
     
-    // Moderasyon kontrolü
-    $status = $moderator->moderateContent($content);
+    // Moderasyon kontrolü - flag kontrolü (yoruzlar artık admin onayına düşüyor)
+    $isFlagged = $moderator->isClean($content) ? 0 : 1;
+    $status = 'pending'; // tüm yorumlar önce admin onayına düşsün
     
-    // Yorum kaydet (status ile birlikte)
-    $stmt = $pdo->prepare("INSERT INTO reviews (university_id, user_id, content, rating, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-    $stmt->execute([$id, $userId, $content, $rating, $status]);
+    // Yorum kaydet (status, flagged ve connection bilgileri ile birlikte)
+    $stmt = $pdo->prepare("INSERT INTO reviews (university_id, user_id, content, rating, connection_type, connection_years, status, is_flagged, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+    $stmt->execute([$id, $userId, $content, $rating, $connectionType, $connectionYears, $status, $isFlagged]);
     
+    // Bilgilendirme mesajı
+    $moderationMessage = $moderator->getModerationMessage($status);
+
     // Spam/Brigading kontrolü - 1 saat içinde 10+ yorum var mı?
     $spamCheck = $moderator->checkSpamActivity($pdo, $id, 10);
     
@@ -260,6 +306,232 @@ $router->get('/logout', function() use ($auth) {
     exit;
 });
 
+// Forgot Password Page (GET)
+$router->get('/forgot-password', function() use ($auth) {
+    if ($auth->isLoggedIn()) {
+        header("Location: /");
+        exit;
+    }
+    
+    $errors = [];
+    $success = '';
+    
+    require_once __DIR__ . '/../views/auth/forgot_password.php';
+});
+
+// Forgot Password Process (POST)
+$router->post('/forgot-password', function() use ($auth) {
+    $email = sanitize($_POST['email'] ?? '');
+    
+    $result = $auth->requestPasswordReset($email);
+    
+    if ($result['success']) {
+        $errors = [];
+        $success = $result['message'];
+    } else {
+        $errors = $result['errors'];
+        $success = '';
+    }
+    
+    require_once __DIR__ . '/../views/auth/forgot_password.php';
+});
+
+// Reset Password Page (GET)
+$router->get('/reset-password', function() use ($auth) {
+    if ($auth->isLoggedIn()) {
+        header("Location: /");
+        exit;
+    }
+    
+    $token = $_GET['token'] ?? '';
+    
+    if (empty($token)) {
+        header("Location: /login");
+        exit;
+    }
+    
+    $errors = [];
+    $success = '';
+
+    // Validate token so we can show a friendly message on GET
+    $tokenValidation = $auth->validatePasswordResetToken($token);
+    $tokenValid = $tokenValidation['valid'];
+    $tokenMessage = $tokenValidation['valid'] ? '' : $tokenValidation['reason'];
+    
+    require_once __DIR__ . '/../views/auth/reset_password.php';
+});
+
+// Reset Password Process (POST)
+$router->post('/reset-password', function() use ($auth) {
+    $token = $_GET['token'] ?? '';
+    $password = $_POST['password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+    
+    $result = $auth->resetPassword($token, $password, $confirmPassword);
+    
+    if ($result['success']) {
+        $errors = [];
+        $success = $result['message'];
+    } else {
+        $errors = $result['errors'];
+        $success = '';
+    }
+    
+    require_once __DIR__ . '/../views/auth/reset_password.php';
+});
+
+// Email Verification (GET)
+$router->get('/verify-email', function() use ($auth) {
+    $token = $_GET['token'] ?? '';
+    
+    if (empty($token)) {
+        $success = false;
+        $message = 'Doğrulama token\'ı bulunamadı.';
+    } else {
+        $result = $auth->verifyEmail($token);
+        $success = $result['success'];
+        $message = $result['message'];
+    }
+    
+    require_once __DIR__ . '/../views/auth/verify_email.php';
+});
+
+// Resend Verification Email (GET)
+$router->get('/resend-verification', function() use ($auth) {
+    if ($auth->isLoggedIn()) {
+        header("Location: /");
+        exit;
+    }
+    
+    $email = $_GET['email'] ?? '';
+    
+    if (empty($email)) {
+        header("Location: /login");
+        exit;
+    }
+    
+    $result = $auth->resendVerificationEmail($email);
+    
+    $success = $result['success'];
+    $message = $result['message'];
+    
+    require_once __DIR__ . '/../views/auth/verify_email.php';
+});
+
+// Change Password Page (GET)
+$router->get('/change-password', function() use ($auth) {
+    if (!$auth->isLoggedIn()) {
+        header("Location: /login");
+        exit;
+    }
+    
+    $errors = [];
+    $success = '';
+    
+    require_once __DIR__ . '/../views/auth/change_password.php';
+});
+
+// Change Password Process (POST)
+$router->post('/change-password', function() use ($auth) {
+    if (!$auth->isLoggedIn()) {
+        header("Location: /login");
+        exit;
+    }
+    
+    $currentPassword = $_POST['current_password'] ?? '';
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+    
+    $result = $auth->changePassword($_SESSION['user_id'], $currentPassword, $newPassword, $confirmPassword);
+    
+    if ($result['success']) {
+        $errors = [];
+        $success = $result['message'];
+    } else {
+        $errors = $result['errors'];
+        $success = '';
+    }
+    
+    require_once __DIR__ . '/../views/auth/change_password.php';
+});
+
+// Profile Page (GET)
+$router->get('/profile', function() use ($auth, $pdo) {
+    if (!$auth->isLoggedIn()) {
+        header("Location: /login");
+        exit;
+    }
+    
+    // Get user info
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
+    $user = $stmt->fetch();
+    
+    // Get user's reviews with university names
+    $stmt = $pdo->prepare("
+        SELECT r.*, u.name as university_name 
+        FROM reviews r 
+        JOIN universities u ON r.university_id = u.id 
+        WHERE r.user_id = ? 
+        ORDER BY r.created_at DESC
+    ");
+    $stmt->execute([$_SESSION['user_id']]);
+    $reviews = $stmt->fetchAll();
+    
+    require_once __DIR__ . '/../views/auth/profile.php';
+});
+
+// Change Password Process (POST)
+$router->post('/change-password', function() use ($auth) {
+    if (!$auth->isLoggedIn()) {
+        header("Location: /login");
+        exit;
+    }
+    
+    $currentPassword = $_POST['current_password'] ?? '';
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+    
+    $result = $auth->changePassword($_SESSION['user_id'], $currentPassword, $newPassword, $confirmPassword);
+    
+    if ($result['success']) {
+        $errors = [];
+        $success = $result['message'];
+    } else {
+        $errors = $result['errors'];
+        $success = '';
+    }
+    
+    require_once __DIR__ . '/../views/auth/change_password.php';
+});
+
+// Resend Verification Email (GET)
+$router->get('/resend-verification-old', function() use ($auth) {
+    if ($auth->isLoggedIn()) {
+        header("Location: /");
+        exit;
+    }
+    
+    $email = $_GET['email'] ?? '';
+    
+    if (empty($email)) {
+        $_SESSION['error'] = 'E-posta adresi gereklidir.';
+        header("Location: /login");
+        exit;
+    }
+    
+    $result = $auth->resendVerificationEmail($email);
+    
+    if ($result['success']) {
+        $_SESSION['success'] = $result['message'];
+    } else {
+        $_SESSION['error'] = $result['message'];
+    }
+    
+    header("Location: /login");
+    exit;
+});
+
 // About Page
 $router->get('/about', function() use ($auth) {
     $title = 'Hakkımızda - Next Uni';
@@ -300,34 +572,48 @@ $router->get('/contact', function() use ($auth) {
 $router->get('/admin/moderation', function() use ($pdo, $auth) {
     // Sadece admin kullanıcılar erişebilir
     if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
-        $_SESSION['error'] = 'Bu sayfaya erişim yetkiniz yok.';
+        $_SESSION['admin_error'] = 'Bu sayfaya erişim yetkiniz yok.';
         header("Location: /");
         exit;
     }
     
-    // İstatistikler
+    // İstatistikler (flagged sayısını ekledik)
     $statsQuery = "
         SELECT 
             COUNT(*) as total,
-            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+            SUM(CASE WHEN status = 'pending' AND is_flagged = 0 THEN 1 ELSE 0 END) as pending,
             SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved,
-            SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected
+            SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
+            SUM(CASE WHEN status = 'pending' AND is_flagged = 1 THEN 1 ELSE 0 END) as flagged
         FROM reviews
     ";
     $stats = $pdo->query($statsQuery)->fetch();
     
-    // Bekleyen yorumlar
-    $pendingQuery = "
+    // Bekleyen - İşaretlenen (flagged) yorumlar
+    $flaggedPendingQuery = "
         SELECT r.*, u.first_name, u.last_name, 
                CONCAT(u.first_name, ' ', u.last_name) as user_name,
                uni.name as university_name
         FROM reviews r
         JOIN users u ON r.user_id = u.id
         JOIN universities uni ON r.university_id = uni.id
-        WHERE r.status = 'pending'
+        WHERE r.status = 'pending' AND r.is_flagged = 1
         ORDER BY r.created_at DESC
     ";
-    $pendingReviews = $pdo->query($pendingQuery)->fetchAll();
+    $flaggedPending = $pdo->query($flaggedPendingQuery)->fetchAll();
+
+    // Bekleyen - Normal yorumlar
+    $normalPendingQuery = "
+        SELECT r.*, u.first_name, u.last_name, 
+               CONCAT(u.first_name, ' ', u.last_name) as user_name,
+               uni.name as university_name
+        FROM reviews r
+        JOIN users u ON r.user_id = u.id
+        JOIN universities uni ON r.university_id = uni.id
+        WHERE r.status = 'pending' AND r.is_flagged = 0
+        ORDER BY r.created_at DESC
+    ";
+    $normalPending = $pdo->query($normalPendingQuery)->fetchAll();
     
     // Onaylı yorumlar (son 20)
     $approvedQuery = "
@@ -372,10 +658,74 @@ $router->get('/admin/moderation', function() use ($pdo, $auth) {
     require_once __DIR__ . '/../views/admin/moderation.php';
 });
 
+// Admin - Moderation Bulk Actions (POST)
+$router->post('/admin/moderation/bulk', function() use ($pdo, $auth) {
+    if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
+        $_SESSION['admin_error'] = 'Bu işlemi yapmaya yetkiniz yok.';
+        header("Location: /");
+        exit;
+    }
+
+    if (empty($_POST['review_ids']) || !is_array($_POST['review_ids'])) {
+        $_SESSION['admin_error'] = 'Lütfen en az bir yorum seçin.';
+        header('Location: /admin/moderation');
+        exit;
+    }
+
+    $ids = array_map('intval', $_POST['review_ids']);
+    $action = $_POST['bulk_action'] ?? '';
+
+    if ($action === 'delete') {
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        // find affected universities before deleting
+        $uniStmt = $pdo->prepare("SELECT DISTINCT university_id FROM reviews WHERE id IN ($in)");
+        $uniStmt->execute($ids);
+        $unis = $uniStmt->fetchAll();
+
+        $stmt = $pdo->prepare("DELETE FROM reviews WHERE id IN ($in)");
+        $stmt->execute($ids);
+
+        // update ratings for affected universities
+        foreach ($unis as $u) {
+            $avgStmt = $pdo->prepare(
+                "UPDATE universities SET rating = (
+                    SELECT ROUND(AVG(rating), 1) FROM reviews WHERE university_id = ? AND status = 'approved'
+                ) WHERE id = ?"
+            );
+            $avgStmt->execute([$u['university_id'], $u['university_id']]);
+        }
+
+        $_SESSION['admin_success'] = 'Seçilen yorumlar silindi.';
+    } elseif (in_array($action, ['approve','reject'])) {
+        $newStatus = ($action === 'approve') ? 'approved' : 'rejected';
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $params = $ids;
+        array_unshift($params, $newStatus);
+        $updateStmt = $pdo->prepare("UPDATE reviews SET status = ? WHERE id IN ($in)");
+        $updateStmt->execute($params);
+
+        // Update universities ratings affected
+        $uniStmt = $pdo->prepare("SELECT DISTINCT university_id FROM reviews WHERE id IN ($in)");
+        $uniStmt->execute($ids);
+        $unis = $uniStmt->fetchAll();
+        foreach ($unis as $u) {
+            $avgStmt = $pdo->prepare("\n                UPDATE universities \n                SET rating = (\n                    SELECT ROUND(AVG(rating), 1) \n                    FROM reviews \n                    WHERE university_id = ? AND status = 'approved'\n                )\n                WHERE id = ?\n            ");
+            $avgStmt->execute([$u['university_id'], $u['university_id']]);
+        }
+
+        $_SESSION['admin_success'] = ($action === 'approve') ? 'Seçilen yorumlar onaylandı.' : 'Seçilen yorumlar reddedildi.';
+    }
+
+    $returnTab = $_POST['return_tab'] ?? '';
+    $allowed = ['pending','flagged','approved','rejected','all'];
+    $anchor = in_array($returnTab, $allowed) ? ('#tab-' . $returnTab) : '';
+    header('Location: /admin/moderation' . $anchor);
+    exit;
+});
 // Admin - Moderation Actions (POST)
 $router->post('/admin/moderation', function() use ($pdo, $auth) {
-    if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
-        $_SESSION['error'] = 'Bu işlemi yapmaya yetkiniz yok.';
+        if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
+        $_SESSION['admin_error'] = 'Bu işlemi yapmaya yetkiniz yok.';
         header("Location: /");
         exit;
     }
@@ -384,10 +734,23 @@ $router->post('/admin/moderation', function() use ($pdo, $auth) {
     $action = $_POST['action']; // approve, reject, delete
     
     if ($action === 'delete') {
+        // find university before deleting
+        $uStmt = $pdo->prepare("SELECT university_id FROM reviews WHERE id = ?");
+        $uStmt->execute([$reviewId]);
+        $uRow = $uStmt->fetch();
+        $uniId = $uRow['university_id'] ?? null;
+
         // Yorumu sil
         $stmt = $pdo->prepare("DELETE FROM reviews WHERE id = ?");
         $stmt->execute([$reviewId]);
-        $_SESSION['success'] = "Yorum silindi.";
+
+        // Update university rating if we have the id
+        if ($uniId) {
+            $avgStmt = $pdo->prepare("\n            UPDATE universities \n            SET rating = (\n                SELECT ROUND(AVG(rating), 1) \n                FROM reviews \n                WHERE university_id = ? AND status = 'approved'\n            )\n            WHERE id = ?\n        ");
+            $avgStmt->execute([$uniId, $uniId]);
+        }
+
+        $_SESSION['admin_success'] = "Yorum silindi.";
     } else {
         // Durumu güncelle
         $newStatus = ($action === 'approve') ? 'approved' : 'rejected';
@@ -411,17 +774,20 @@ $router->post('/admin/moderation', function() use ($pdo, $auth) {
         $avgStmt->execute([$uniId, $uniId]);
         
         $message = ($action === 'approve') ? 'Yorum onaylandı.' : 'Yorum reddedildi.';
-        $_SESSION['success'] = $message;
+        $_SESSION['admin_success'] = $message;
     }
     
-    header("Location: /admin/moderation");
+    $returnTab = $_POST['return_tab'] ?? '';
+    $allowed = ['pending','flagged','approved','rejected','all'];
+    $anchor = in_array($returnTab, $allowed) ? ('#tab-' . $returnTab) : '';
+    header("Location: /admin/moderation" . $anchor);
     exit;
 });
 
 // Admin - User Management (GET)
 $router->get('/admin/users', function() use ($pdo, $auth) {
     if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
-        $_SESSION['error'] = 'Bu sayfaya erişim yetkiniz yok.';
+        $_SESSION['admin_error'] = 'Bu sayfaya erişim yetkiniz yok.';
         header("Location: /");
         exit;
     }
@@ -452,7 +818,7 @@ $router->get('/admin/users', function() use ($pdo, $auth) {
 // Admin - Ban User (POST)
 $router->post('/admin/users/ban', function() use ($pdo, $auth) {
     if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
-        $_SESSION['error'] = 'Bu işlemi yapmaya yetkiniz yok.';
+        $_SESSION['admin_error'] = 'Bu işlemi yapmaya yetkiniz yok.';
         header("Location: /");
         exit;
     }
@@ -461,7 +827,7 @@ $router->post('/admin/users/ban', function() use ($pdo, $auth) {
     
     // Kendi kendini banlayamasın
     if ($userId == $_SESSION['user_id']) {
-        $_SESSION['error'] = 'Kendi hesabınızı engelleyemezsiniz!';
+        $_SESSION['admin_error'] = 'Kendi hesabınızı engelleyemezsiniz!';
         header("Location: /admin/users");
         exit;
     }
@@ -474,7 +840,33 @@ $router->post('/admin/users/ban', function() use ($pdo, $auth) {
     $rejectStmt = $pdo->prepare("UPDATE reviews SET status = 'rejected' WHERE user_id = ? AND status = 'pending'");
     $rejectStmt->execute([$userId]);
     
-    $_SESSION['success'] = 'Kullanıcı engellendi ve bekleyen yorumları reddedildi.';
+    $_SESSION['admin_success'] = 'Kullanıcı engellendi ve bekleyen yorumları reddedildi.';
+    header("Location: /admin/users");
+    exit;
+});
+
+// Admin - Resend Verification Email for User (POST)
+$router->post('/admin/users/resend-verification', function() use ($pdo, $auth) {
+    if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
+        $_SESSION['admin_error'] = 'Bu işlemi yapmaya yetkiniz yok.';
+        header("Location: /admin/users");
+        exit;
+    }
+
+    $email = $_POST['email'] ?? '';
+    if (empty($email)) {
+        $_SESSION['admin_error'] = 'E-posta adresi gerekli.';
+        header("Location: /admin/users");
+        exit;
+    }
+
+    $result = $auth->resendVerificationEmail($email);
+    if ($result['success']) {
+        $_SESSION['admin_success'] = $result['message'];
+    } else {
+        $_SESSION['admin_error'] = $result['message'];
+    }
+
     header("Location: /admin/users");
     exit;
 });
@@ -482,7 +874,7 @@ $router->post('/admin/users/ban', function() use ($pdo, $auth) {
 // Admin - Unban User (POST)
 $router->post('/admin/users/unban', function() use ($pdo, $auth) {
     if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
-        $_SESSION['error'] = 'Bu işlemi yapmaya yetkiniz yok.';
+        $_SESSION['admin_error'] = 'Bu işlemi yapmaya yetkiniz yok.';
         header("Location: /");
         exit;
     }
@@ -493,7 +885,7 @@ $router->post('/admin/users/unban', function() use ($pdo, $auth) {
     $stmt = $pdo->prepare("UPDATE users SET is_banned = 0 WHERE id = ?");
     $stmt->execute([$userId]);
     
-    $_SESSION['success'] = 'Kullanıcının engeli kaldırıldı.';
+    $_SESSION['admin_success'] = 'Kullanıcının engeli kaldırıldı.';
     header("Location: /admin/users");
     exit;
 });

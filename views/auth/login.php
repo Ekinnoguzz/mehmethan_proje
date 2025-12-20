@@ -36,6 +36,7 @@ require_once __DIR__ . '/../layout/header.php';
         border: 1px solid #ddd;
         border-radius: 6px;
         font-size: 1rem;
+        box-sizing: border-box;
     }
 
     .form-group input:focus {
@@ -106,10 +107,49 @@ require_once __DIR__ . '/../layout/header.php';
         background: #d4edda;
         border: 1px solid #c3e6cb;
     }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .form-container {
+            margin: 2rem auto;
+            padding: 1.5rem;
+        }
+
+        .form-container h2 {
+            font-size: 1.5rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .form-container {
+            margin: 1rem auto;
+            padding: 1rem;
+        }
+
+        .form-container h2 {
+            font-size: 1.3rem;
+        }
+
+        .form-group input {
+            font-size: 0.95rem;
+        }
+    }
 </style>
 
 <section class="form-container">
     <h2>Giriş Yap</h2>
+    
+    <?php if (isset($_SESSION['error'])): ?>
+        <div class="alert alert-error">
+            <p><?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></p>
+        </div>
+    <?php endif; ?>
+    
+    <?php if (isset($_SESSION['success'])): ?>
+        <div class="alert alert-success">
+            <p><?php echo htmlspecialchars($_SESSION['success']); unset($_SESSION['success']); ?></p>
+        </div>
+    <?php endif; ?>
     
     <?php if (!empty($errors)): ?>
         <div class="alert alert-error">
@@ -142,6 +182,10 @@ require_once __DIR__ . '/../layout/header.php';
     </form>
     
     <p style="margin-top: 1rem; text-align: center;">
+        <a href="/forgot-password" style="color: var(--navy); font-weight: 500;">Şifremi Unuttum</a>
+    </p>
+    
+    <p style="margin-top: 0.5rem; text-align: center;">
         Hesabın yok mu? <a href="/register" style="color: var(--orange); font-weight: 600;">Kayıt Ol</a>
     </p>
 </section>

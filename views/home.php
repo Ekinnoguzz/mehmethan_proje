@@ -57,8 +57,9 @@ require_once __DIR__ . '/layout/header.php';
 
     .card-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 1.5rem;
+        margin-bottom: 2rem;
     }
     
     @media (max-width: 768px) {
@@ -71,6 +72,29 @@ require_once __DIR__ . '/layout/header.php';
         .card-grid {
             grid-template-columns: 1fr;
         }
+    }
+
+    .see-all-btn {
+        text-align: center;
+        margin-top: 2rem;
+    }
+
+    .see-all-btn .btn {
+        display: inline-block;
+        padding: 1rem 3rem;
+        background: var(--navy);
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s;
+    }
+
+    .see-all-btn .btn:hover {
+        background: var(--orange);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
     }
 
     .card {
@@ -149,6 +173,63 @@ require_once __DIR__ . '/layout/header.php';
     .btn:hover {
         background: #e55a2b;
     }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .hero {
+            padding: 2.5rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2rem;
+        }
+
+        .hero p {
+            font-size: 1rem;
+        }
+
+        .hero .btn {
+            padding: 0.85rem 1.5rem;
+            font-size: 1rem;
+        }
+
+        .universities h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-grid {
+            gap: 1rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .hero {
+            padding: 2rem 1rem;
+        }
+
+        .hero h1 {
+            font-size: 1.75rem;
+        }
+
+        .hero p {
+            font-size: 0.95rem;
+        }
+
+        .see-all-btn .btn {
+            padding: 0.85rem 2rem;
+            font-size: 1rem;
+        }
+
+        .card img {
+            height: 150px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+        }
+    }
 </style>
 
 <section class="hero">
@@ -187,6 +268,10 @@ require_once __DIR__ . '/layout/header.php';
                 </div>
             </div>
         <?php endforeach; ?>
+    </div>
+    
+    <div class="see-all-btn">
+        <a href="/universities" class="btn">Tümünü Gör</a>
     </div>
 </section>
 

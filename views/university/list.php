@@ -230,9 +230,10 @@ require_once __DIR__ . '/../layout/header.php';
     @media (max-width: 768px) {
         .card-grid {
             grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
         }
         
-        .filters {
+        .filter-form {
             grid-template-columns: 1fr;
         }
         
@@ -240,8 +241,16 @@ require_once __DIR__ . '/../layout/header.php';
             justify-content: stretch;
         }
         
-        .btn-filter, .btn-reset {
+        .btn-filter, .btn-clear {
             flex: 1;
+        }
+
+        .universities h2 {
+            font-size: 1.5rem;
+        }
+
+        .filter-section {
+            padding: 1.5rem;
         }
     }
     
@@ -250,8 +259,20 @@ require_once __DIR__ . '/../layout/header.php';
             grid-template-columns: 1fr;
         }
         
-        h1 {
-            font-size: 1.8rem;
+        .universities h2 {
+            font-size: 1.3rem;
+        }
+
+        .filter-section {
+            padding: 1rem;
+        }
+
+        .card img {
+            height: 150px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
         }
     }
 

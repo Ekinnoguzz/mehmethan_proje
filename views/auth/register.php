@@ -36,6 +36,7 @@ require_once __DIR__ . '/../layout/header.php';
         border: 1px solid #ddd;
         border-radius: 6px;
         font-size: 1rem;
+        box-sizing: border-box;
     }
 
     .form-group input:focus {
@@ -105,6 +106,33 @@ require_once __DIR__ . '/../layout/header.php';
         color: #155724;
         background: #d4edda;
         border: 1px solid #c3e6cb;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .form-container {
+            margin: 2rem auto;
+            padding: 1.5rem;
+        }
+
+        .form-container h2 {
+            font-size: 1.5rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .form-container {
+            margin: 1rem auto;
+            padding: 1rem;
+        }
+
+        .form-container h2 {
+            font-size: 1.3rem;
+        }
+
+        .form-group input {
+            font-size: 0.95rem;
+        }
     }
 </style>
 

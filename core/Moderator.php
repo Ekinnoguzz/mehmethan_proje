@@ -37,18 +37,22 @@ class Moderator {
         $content = mb_strtolower($content, 'UTF-8');
         
         // Boşluk ve özel karakterleri temizle
-        $cleanContent = preg_replace('/[^a-züğışöç0-9\s]/ui', '', $content);
+        $cleanContent = preg_replace('/[^a-z0-9\s]/ui', '', $content);
         
         foreach ($this->bannedWords as $word) {
-            // Tam kelime eşleşmesi kontrol et
-            if (preg_match('/\b' . preg_quote($word, '/') . '\b/u', $cleanContent)) {
+            $word = mb_strtolower($word, 'UTF-8');
+            
+            // Tam kelime eşleşmesi kontrol et - simple strpos kullan
+            if (strpos($cleanContent, $word) !== false) {
                 return false;
             }
             
             // Karakterler arası boşluk/özel karakter ile atlatma kontrolü
-            // Örnek: a m k, a.m.k, a-m-k
-            $spacedWord = implode('[^a-züğışöç0-9]*', str_split($word));
-            if (preg_match('/' . $spacedWord . '/ui', $content)) {
+            // Örnek: a m k, a.m.k, a-m-k - basitleştirilmiş kontrol
+            $spacedPattern = str_replace(' ', '', $word);
+            $contentNoSpaces = str_replace([' ', '.', '-', '_'], '', $content);
+            
+            if (strpos($contentNoSpaces, $spacedPattern) !== false) {
                 return false;
             }
         }

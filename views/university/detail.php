@@ -184,6 +184,65 @@ require_once __DIR__ . '/../layout/header.php';
         background: #f8d7da;
         border: 1px solid #f5c6cb;
     }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .university-detail {
+            padding: 1.5rem;
+        }
+
+        .university-header {
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .university-header img {
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .university-info h1 {
+            font-size: 1.5rem;
+        }
+
+        .reviews h2 {
+            font-size: 1.5rem;
+        }
+
+        .review-form {
+            padding: 1rem;
+        }
+
+        .form-group select,
+        .form-group textarea {
+            font-size: 0.95rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .university-detail {
+            padding: 1rem;
+        }
+
+        .university-info h1 {
+            font-size: 1.3rem;
+        }
+
+        .university-header img {
+            height: 150px;
+        }
+
+        .stars {
+            font-size: 1.2rem;
+        }
+
+        .review {
+            padding: 1rem;
+        }
+    }
 </style>
 
 <section class="university-detail">
@@ -261,11 +320,102 @@ require_once __DIR__ . '/../layout/header.php';
                         </select>
                     </div>
                     <div class="form-group">
+                        <label>Bu üniversite ile bağlantınız nedir?</label>
+                        <select name="connection_type" id="connectionType" required onchange="toggleConnectionDetails()">
+                            <option value="">Seçiniz</option>
+                            <option value="student">Öğrenciyim</option>
+                            <option value="graduate">Mezunum</option>
+                            <option value="faculty">Akademisyenim (Hoca/Araştırmacı)</option>
+                            <option value="staff">Çalışanım (İdari Personel/Memur)</option>
+                            <option value="none">Bağlantım yok (Genel bilgiye göre)</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Öğrenci için -->
+                    <div class="form-group connection-details" id="studentDetails" style="display: none;">
+                        <label>Kaçıncı sınıftasınız?</label>
+                        <select name="student_year">
+                            <option value="">Seçiniz</option>
+                            <option value="1">1. Sınıf (Hazırlık)</option>
+                            <option value="2">1. Sınıf</option>
+                            <option value="3">2. Sınıf</option>
+                            <option value="4">3. Sınıf</option>
+                            <option value="5">4. Sınıf</option>
+                            <option value="6">5. Sınıf ve üzeri</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Mezun için -->
+                    <div class="form-group connection-details" id="graduateDetails" style="display: none;">
+                        <label>Kaç yıl önce mezun oldunuz?</label>
+                        <select name="graduate_years">
+                            <option value="">Seçiniz</option>
+                            <option value="1">Bu yıl (2025)</option>
+                            <option value="2">1-2 yıl önce</option>
+                            <option value="3">3-5 yıl önce</option>
+                            <option value="4">6-10 yıl önce</option>
+                            <option value="5">10+ yıl önce</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Akademisyen için -->
+                    <div class="form-group connection-details" id="facultyDetails" style="display: none;">
+                        <label>Kaç yıldır bu üniversitede görev yapıyorsunuz?</label>
+                        <select name="faculty_years">
+                            <option value="">Seçiniz</option>
+                            <option value="1">1 yıldan az</option>
+                            <option value="2">1-3 yıl</option>
+                            <option value="3">4-7 yıl</option>
+                            <option value="4">8-15 yıl</option>
+                            <option value="5">15+ yıl</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Çalışan için -->
+                    <div class="form-group connection-details" id="staffDetails" style="display: none;">
+                        <label>Kaç yıldır bu üniversitede çalışıyorsunuz?</label>
+                        <select name="staff_years">
+                            <option value="">Seçiniz</option>
+                            <option value="1">1 yıldan az</option>
+                            <option value="2">1-3 yıl</option>
+                            <option value="3">4-7 yıl</option>
+                            <option value="4">8-15 yıl</option>
+                            <option value="5">15+ yıl</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
                         <label>Yorumunuz</label>
-                        <textarea name="content" required></textarea>
+                        <textarea name="content" required placeholder="Üniversite hakkındaki deneyimlerinizi paylaşın..."></textarea>
                     </div>
                     <button type="submit" class="btn-submit">Gönder</button>
                 </form>
+                
+                <script>
+                function toggleConnectionDetails() {
+                    const connectionType = document.getElementById('connectionType').value;
+                    const allDetails = document.querySelectorAll('.connection-details');
+                    
+                    // Hide all details first
+                    allDetails.forEach(detail => {
+                        detail.style.display = 'none';
+                        // Clear the select value
+                        const select = detail.querySelector('select');
+                        if (select) select.value = '';
+                    });
+                    
+                    // Show relevant detail based on selection
+                    if (connectionType === 'student') {
+                        document.getElementById('studentDetails').style.display = 'block';
+                    } else if (connectionType === 'graduate') {
+                        document.getElementById('graduateDetails').style.display = 'block';
+                    } else if (connectionType === 'faculty') {
+                        document.getElementById('facultyDetails').style.display = 'block';
+                    } else if (connectionType === 'staff') {
+                        document.getElementById('staffDetails').style.display = 'block';
+                    }
+                }
+                </script>
             </div>
         <?php else: ?>
             <p><a href="/login" style="color: var(--orange); font-weight: 600;">Giriş yaparak yorum yazabilirsiniz.</a></p>
@@ -277,6 +427,58 @@ require_once __DIR__ . '/../layout/header.php';
                     <div class="review-avatar">👤</div>
                     <div class="review-content">
                         <div class="review-name"><?php echo htmlspecialchars($review['first_name'] . ' ' . $review['last_name']); ?></div>
+                        <?php if (!empty($review['connection_type'])): ?>
+                            <div style="font-size: 0.85rem; color: #666; margin-top: 0.2rem;">
+                                <?php 
+                                $badges = [
+                                    'student' => 'Öğrenci',
+                                    'graduate' => 'Mezun',
+                                    'faculty' => 'Akademisyen',
+                                    'staff' => 'Çalışan',
+                                    'none' => 'Gözlemci'
+                                ];
+                                echo $badges[$review['connection_type']] ?? '';
+                                
+                                if (!empty($review['connection_years'])) {
+                                    $yearTexts = [
+                                        'student' => [
+                                            '1' => 'Hazırlık',
+                                            '2' => '1. Sınıf',
+                                            '3' => '2. Sınıf',
+                                            '4' => '3. Sınıf',
+                                            '5' => '4. Sınıf',
+                                            '6' => '5. Sınıf ve üzeri'
+                                        ],
+                                        'graduate' => [
+                                            '1' => 'Bu yıl mezun',
+                                            '2' => '1-2 yıl önce mezun',
+                                            '3' => '3-5 yıl önce mezun',
+                                            '4' => '6-10 yıl önce mezun',
+                                            '5' => '10+ yıl önce mezun'
+                                        ],
+                                        'faculty' => [
+                                            '1' => '1 yıldan az',
+                                            '2' => '1-3 yıl',
+                                            '3' => '4-7 yıl',
+                                            '4' => '8-15 yıl',
+                                            '5' => '15+ yıl'
+                                        ],
+                                        'staff' => [
+                                            '1' => '1 yıldan az',
+                                            '2' => '1-3 yıl',
+                                            '3' => '4-7 yıl',
+                                            '4' => '8-15 yıl',
+                                            '5' => '15+ yıl'
+                                        ]
+                                    ];
+                                    
+                                    if (isset($yearTexts[$review['connection_type']][$review['connection_years']])) {
+                                        echo ' - ' . $yearTexts[$review['connection_type']][$review['connection_years']];
+                                    }
+                                }
+                                ?>
+                            </div>
+                        <?php endif; ?>
                         <div class="stars">
                             <?php
                             for ($i = 0; $i < 5; $i++) {

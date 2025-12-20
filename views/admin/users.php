@@ -6,6 +6,12 @@
     <title>Kullanıcı Yönetimi - HEDSS</title>
     <link rel="stylesheet" href="/css/style.css">
     <style>
+        :root {
+            --navy: #1e3a5f;
+            --orange: #ff6b35;
+            --cream: #fdf2e9;
+        }
+        
         .admin-container {
             max-width: 1400px;
             margin: 2rem auto;
@@ -13,18 +19,26 @@
         }
         
         .admin-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--navy) 0%, #2c5282 100%);
             color: white;
             padding: 2rem;
             border-radius: 12px;
             margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(30, 58, 95, 0.2);
         }
         
         .users-table {
             background: white;
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             overflow: hidden;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
         }
         
         table {
@@ -33,7 +47,7 @@
         }
         
         thead {
-            background: #667eea;
+            background: var(--navy);
             color: white;
         }
         
@@ -43,11 +57,11 @@
         }
         
         tbody tr:nth-child(even) {
-            background: #f8f9fa;
+            background: var(--cream);
         }
         
         tbody tr:hover {
-            background: #e9ecef;
+            background: #ffefd9;
         }
         
         .badge {
@@ -59,17 +73,17 @@
         }
         
         .badge-admin {
-            background: #ffa726;
+            background: var(--orange);
             color: white;
         }
         
         .badge-banned {
-            background: #ef5350;
+            background: #f44336;
             color: white;
         }
         
         .badge-active {
-            background: #66bb6a;
+            background: #4caf50;
             color: white;
         }
         
@@ -82,59 +96,157 @@
             transition: all 0.3s;
             text-decoration: none;
             display: inline-block;
+            font-weight: 500;
         }
         
         .btn-ban {
-            background: #ef5350;
+            background: #f44336;
             color: white;
         }
         
         .btn-ban:hover {
-            background: #e53935;
+            background: #da190b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
         }
         
         .btn-unban {
-            background: #66bb6a;
+            background: #4caf50;
             color: white;
         }
         
         .btn-unban:hover {
-            background: #57a95b;
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
         }
         
         .btn-view {
-            background: #42a5f5;
+            background: var(--navy);
             color: white;
         }
         
         .btn-view:hover {
-            background: #1e88e5;
+            background: #152a45;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(30, 58, 95, 0.3);
         }
-        
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
+
+            /* Actions column: buttons wrap with consistent gaps and don't overlap */
+            .users-table tbody td.actions {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                min-width: 180px;
+            }
+
+            .users-table tbody td.actions form { margin: 0; }
+
+            @media (max-width: 768px) {
+                .users-table tbody td.actions { gap: 0.4rem; min-width: 140px; }
+            }
+
         
         .stat-card {
             background: white;
             padding: 1.5rem;
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             text-align: center;
+            border-top: 3px solid var(--orange);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
         }
         
         .stat-card h3 {
             font-size: 2rem;
-            color: #667eea;
+            color: var(--navy);
             margin: 0;
         }
         
         .stat-card p {
             color: #666;
             margin: 0.5rem 0 0 0;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .admin-container {
+                margin: 1rem auto;
+                padding: 0 0.5rem;
+            }
+
+            .admin-header {
+                padding: 1.5rem;
+            }
+
+            .admin-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.8rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+
+            .stat-card h3 {
+                font-size: 1.5rem;
+            }
+
+            .users-table {
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 600px;
+            }
+
+            th, td {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.9rem;
+            }
+
+            .btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .admin-header h1 {
+                font-size: 1.3rem;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .stat-card h3 {
+                font-size: 1.3rem;
+            }
+
+            table {
+                min-width: 100%;
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 0.5rem 0.3rem;
+            }
+
+            .btn {
+                padding: 0.3rem 0.6rem;
+                font-size: 0.75rem;
+            }
         }
     </style>
 </head>
@@ -167,9 +279,14 @@
             </div>
         </div>
         
-        <?php if (isset($_SESSION['success'])): ?>
+        <?php if (isset($_SESSION['admin_success'])): ?>
             <div style="padding: 1rem; background: #d4edda; color: #155724; border-radius: 6px; margin-bottom: 1rem;">
-                <?php echo htmlspecialchars($_SESSION['success']); unset($_SESSION['success']); ?>
+                <?php echo htmlspecialchars($_SESSION['admin_success']); unset($_SESSION['admin_success']); ?>
+            </div>
+        <?php endif; ?>
+        <?php if (isset($_SESSION['admin_error'])): ?>
+            <div style="padding: 1rem; background: #f8d7da; color: #721c24; border-radius: 6px; margin-bottom: 1rem;">
+                <?php echo htmlspecialchars($_SESSION['admin_error']); unset($_SESSION['admin_error']); ?>
             </div>
         <?php endif; ?>
         
@@ -207,7 +324,7 @@
                                     <span class="badge badge-active">AKTİF</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td class="actions">
                                 <?php if (!$user['is_admin']): ?>
                                     <?php if ($user['is_banned']): ?>
                                         <form method="POST" action="/admin/users/unban" style="display: inline;">
@@ -218,6 +335,13 @@
                                         <form method="POST" action="/admin/users/ban" style="display: inline;">
                                             <input type="hidden" name="user_id" value="<?php echo $user['id']; ?>">
                                             <button type="submit" class="btn btn-ban" onclick="return confirm('Bu kullanıcıyı engellemek istediğinize emin misiniz?')">🚫 Engelle</button>
+                                        </form>
+                                    <?php endif; ?>
+
+                                    <?php if ($user['email_verified'] == 0): ?>
+                                        <form method="POST" action="/admin/users/resend-verification" style="display:inline;">
+                                            <input type="hidden" name="email" value="<?php echo htmlspecialchars($user['email']); ?>">
+                                            <button type="submit" class="btn btn-view">🔁 Doğrulama Gönder</button>
                                         </form>
                                     <?php endif; ?>
                                 <?php else: ?>
